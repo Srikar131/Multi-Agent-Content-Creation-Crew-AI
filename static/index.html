@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier — Agentic Content Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <canvas id="particles" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <span class="brand-name">ATELIER</span>
+      <span class="brand-sub">Agentic Content Studio</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="studio">Studio</button>
+      <button class="tab" data-view="scheduler">Scheduler</button>
+    </nav>
+    <div class="topbar-meta">
+      <span class="dot" id="conn-dot"></span>
+      <span id="conn-label">Ready</span>
+    </div>
+  </header>
+
+  <main id="view-studio" class="layout">
+    <!-- LEFT: control + pipeline -->
+    <section class="panel control">
+      <h1 class="display">Three agents.<br />One self-correcting draft.</h1>
+      <p class="lede">
+        A researcher, a writer, and an editor that <em>scores and sends work
+        back</em> until it clears the bar. Watch them collaborate in real time.
+      </p>
+
+      <form id="run-form" class="form">
+        <label class="field">
+          <span class="field-label">Topic</span>
+          <input id="topic" type="text" placeholder="e.g. The quiet revolution in vertical farming" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Tone</span>
+          <div class="select-wrap">
+            <select id="tone">
+              <option value="professional">Professional</option>
+              <option value="conversational">Conversational</option>
+              <option value="witty">Witty</option>
+              <option value="inspirational">Inspirational</option>
+              <option value="technical">Technical</option>
+            </select>
+          </div>
+        </label>
+
+        <button id="run-btn" type="submit" class="btn-run">
+          <span class="btn-label">Run the crew</span>
+          <span class="btn-arrow">→</span>
+        </button>
+      </form>
+
+      <div class="pipeline" id="pipeline">
+        <div class="agent-node" data-agent="researcher">
+          <div class="node-ring"></div>
+          <div class="node-core">🔍</div>
+          <div class="node-meta">
+            <span class="node-name">Researcher</span>
+            <span class="node-state">idle</span>
+          </div>
+        </div>
+        <div class="connector" data-link="r-w"><span class="flow"></span></div>
+        <div class="agent-node" data-agent="writer">
+          <div class="node-ring"></div>
+          <div class="node-core">✍️</div>
+          <div class="node-meta">
+            <span class="node-name">Writer</span>
+            <span class="node-state">idle</span>
+          </div>
+        </div>
+        <div class="connector" data-link="w-e"><span class="flow"></span></div>
+        <div class="agent-node" data-agent="editor">
+          <div class="node-ring"></div>
+          <div class="node-core">🧐</div>
+          <div class="node-meta">
+            <span class="node-name">Editor</span>
+            <span class="node-state">idle</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="phase-tag" id="phase-tag" hidden>
+        <span class="phase-pulse"></span>
+        <span id="phase-text"></span>
+      </div>
+    </section>
+
+    <!-- RIGHT: live feed + outputs + result -->
+    <section class="panel stage">
+      <!-- live activity -->
+      <div class="stage-block">
+        <div class="block-head">
+          <h2>Live activity</h2>
+          <span class="muted" id="round-badge" hidden></span>
+        </div>
+        <div class="feed" id="feed">
+          <div class="feed-empty" id="feed-empty">
+            The agents' reasoning and tool calls will stream here.
+          </div>
+        </div>
+      </div>
+
+      <!-- agent outputs -->
+      <div class="stage-block">
+        <div class="block-head"><h2>Agent outputs</h2></div>
+        <div class="outputs" id="outputs"></div>
+      </div>
+
+      <!-- result -->
+      <div class="stage-block result" id="result" hidden>
+        <div class="block-head">
+          <h2>Final article</h2>
+          <span class="verdict" id="verdict"></span>
+        </div>
+
+        <div class="scorecard">
+          <div class="score-radial">
+            <svg viewBox="0 0 120 120" class="radial-svg">
+              <circle class="radial-track" cx="60" cy="60" r="52" />
+              <circle class="radial-value" id="radial-value" cx="60" cy="60" r="52" />
+            </svg>
+            <div class="radial-center">
+              <span class="radial-num" id="score-num">0</span>
+              <span class="radial-cap">score</span>
+            </div>
+          </div>
+          <div class="dims" id="dims"></div>
+        </div>
+
+        <div class="metrics" id="metrics"></div>
+
+        <article class="article" id="article"></article>
+
+        <button class="btn-download" id="download-btn">
+          <span>↓</span> Download article (.md)
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============== SCHEDULER VIEW ============== -->
+  <main id="view-scheduler" class="layout" hidden>
+    <section class="panel control">
+      <h1 class="display">Schedule the crew.</h1>
+      <p class="lede">
+        Pick a topic, a cadence, and how many times to run. Each run gathers
+        <em>fresh data</em> and logs the finished article to Excel —
+        automatically.
+      </p>
+
+      <form id="sched-form" class="form">
+        <label class="field">
+          <span class="field-label">Topic</span>
+          <input id="s-topic" type="text" placeholder="e.g. Weekly AI policy roundup" autocomplete="off" />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Tone</span>
+            <div class="select-wrap">
+              <select id="s-tone">
+                <option value="professional">Professional</option>
+                <option value="conversational">Conversational</option>
+                <option value="witty">Witty</option>
+                <option value="inspirational">Inspirational</option>
+                <option value="technical">Technical</option>
+              </select>
+            </div>
+          </label>
+          <label class="field">
+            <span class="field-label">Runs</span>
+            <input id="s-runs" type="number" min="1" max="50" value="3" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label">How often</span>
+          <div class="select-wrap">
+            <select id="s-interval"></select>
+          </div>
+        </label>
+
+        <button id="sched-btn" type="submit" class="btn-run">
+          <span class="btn-label">Schedule it</span>
+          <span class="btn-arrow">→</span>
+        </button>
+      </form>
+
+      <div class="note">
+        <strong>Local &amp; session-only.</strong> Schedules run while this server
+        is on and stop when it closes — the Excel log is kept either way. Each run
+        is a full crew (3 agents + revisions), so it uses API credits per run.
+      </div>
+
+      <button id="dl-excel" class="btn-download">
+        <span>↓</span> Download Excel log (.xlsx)
+      </button>
+    </section>
+
+    <section class="panel stage">
+      <div class="stage-block">
+        <div class="block-head">
+          <h2>Active schedules</h2>
+          <span class="muted" id="sched-count">0 scheduled</span>
+        </div>
+        <div class="sched-list" id="sched-list">
+          <div class="feed-empty">Nothing scheduled yet.</div>
+        </div>
+      </div>
+
+      <div class="stage-block">
+        <div class="block-head"><h2>Recent generations</h2></div>
+        <div class="sched-history" id="sched-history">
+          <div class="feed-empty">Completed runs will appear here as they finish.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
